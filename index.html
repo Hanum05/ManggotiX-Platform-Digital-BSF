@@ -1439,6 +1439,13 @@
         </div>
     </div>
 
+    <!-- DRAGGABLE MASKOT MANGGOTIX -->
+    <div id="maskot-container" class="fixed z-[60] cursor-grab active:cursor-grabbing hover:scale-105 transition-transform duration-200 bg-transparent border-none outline-none shadow-none" style="bottom: 80px; right: 20px; width: 120px; height: auto;">
+        <!-- Area pegangan transparan (opsional untuk mempermudah drag) -->
+        <div class="absolute inset-0 z-10 outline-none border-none bg-transparent" id="maskot-drag-handle"></div>
+        <img src="maskot manggotix.png" alt="Maskot ManggotiX" draggable="false" class="w-full h-full object-contain pointer-events-none select-none outline-none border-none bg-transparent shadow-none" onerror="this.onerror=null; this.src='https://placehold.co/120x120/059669/ffffff?text=Maskot+ManggotiX&font=inter'">
+    </div>
+
     <!-- SCRIPTS FOR INTERACTIVITY -->
     <script>
         // Global variables for dashboard
@@ -2413,33 +2420,71 @@
             }, 4000);
         }
 
-        // Automated Harvest & Tray Requirement Calculator
-        function calculateWaterAndTrayRequirements() {
-            const target = parseFloat(document.getElementById('sc-target-maggot').value) || 0;
-            const currentTrayArea = parseFloat(document.getElementById('sc-tray-area').value) || 0;
+        // Drag and Drop Logic for Maskot ManggotiX
+        const maskotContainer = document.getElementById('maskot-container');
+        const dragHandle = document.getElementById('maskot-drag-handle');
 
-            const container = document.getElementById('calculator-result');
-            container.classList.remove('hidden');
+        let isDragging = false;
+        let currentX;
+        let currentY;
+        let initialX;
+        let initialY;
+        let xOffset = 0;
+        let yOffset = 0;
 
-            // Biomass rule of thumb calculations
-            const requiredFood = target * 5; // 1:5 Feed conversion ratio standard
-            const requiredTrayArea = Math.ceil(target / 5); // Optimal density target: 5kg of fresh maggot per m2
+        // Mouse Events
+        dragHandle.addEventListener("mousedown", dragStart);
+        document.addEventListener("mouseup", dragEnd);
+        document.addEventListener("mousemove", drag);
+
+        // Touch Events (For Mobile)
+        dragHandle.addEventListener("touchstart", dragStart, { passive: false });
+        document.addEventListener("touchend", dragEnd);
+        document.addEventListener("touchmove", drag, { passive: false });
+
+        function dragStart(e) {
+            if (e.type === "touchstart") {
+                initialX = e.touches[0].clientX - xOffset;
+                initialY = e.touches[0].clientY - yOffset;
+            } else {
+                initialX = e.clientX - xOffset;
+                initialY = e.clientY - yOffset;
+            }
             
-            const traySufficiency = currentTrayArea >= requiredTrayArea ? 
-                `<span class="text-emerald-600 font-extrabold">Mencukupi (Butuh ${requiredTrayArea} m²)</span>` : 
-                `<span class="text-rose-600 font-extrabold">Kurang (Butuh Tambahan ${requiredTrayArea - currentTrayArea} m²!)</span>`;
+            isDragging = true;
+            // Remove hover scaling class during drag to prevent jittering
+            maskotContainer.classList.remove('hover:scale-105', 'transition-transform');
+        }
 
-            container.innerHTML = `
-                <div class="flex items-center gap-1 font-bold text-emerald-800 border-b border-emerald-100 pb-1 mb-1">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Hasil Perhitungan Logistik Biopond:
-                </div>
-                <p>• Kebutuhan Bahan Baku Pakan: <strong class="text-slate-800">${requiredFood.toLocaleString('id-ID')} Kg</strong> limbah organik basah.</p>
-                <p>• Target Kepadatan Tray: <strong class="text-slate-800">${(target/currentTrayArea).toFixed(1)} Kg/m²</strong> (Optimal: ≤ 5.0 Kg/m²).</p>
-                <p>• Status Luas Wadah: ${traySufficiency}</p>
-                <p>• Estimasi Kebutuhan Air (Hydration): <strong class="text-slate-800">~${Math.round(requiredFood * 0.1).toLocaleString('id-ID')} Liter</strong> tambahan jika kelembapan di bawah 60%.</p>
-            `;
-            lucide.createIcons();
-            addMaggotPoints(75, "Menghitung Alokasi Logistik & Kebutuhan Tray");
+        function dragEnd(e) {
+            initialX = currentX;
+            initialY = currentY;
+            isDragging = false;
+            // Re-add hover scaling
+            maskotContainer.classList.add('hover:scale-105', 'transition-transform');
+        }
+
+        function drag(e) {
+            if (isDragging) {
+                e.preventDefault(); // Prevent scrolling while dragging maskot on mobile
+
+                if (e.type === "touchmove") {
+                    currentX = e.touches[0].clientX - initialX;
+                    currentY = e.touches[0].clientY - initialY;
+                } else {
+                    currentX = e.clientX - initialX;
+                    currentY = e.clientY - initialY;
+                }
+
+                xOffset = currentX;
+                yOffset = currentY;
+
+                setTranslate(currentX, currentY, maskotContainer);
+            }
+        }
+
+        function setTranslate(xPos, yPos, el) {
+            el.style.transform = `translate3d(${xPos}px, ${yPos}px, 0)`;
         }
     </script>
 </body>
